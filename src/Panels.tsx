@@ -105,6 +105,7 @@ export function Settings({ close, preferences }: { close: () => void; preference
       {url && <button className="flat-link" onClick={() => void choose(null)}><Trash2 size={14} />移除本地壁纸副本</button>}
       <label>面板不透明度<input type="range" min="36" max="100" value={prefs.opacity} onChange={e => patch({ opacity: +e.target.value })} /><output>{prefs.opacity}%</output></label>
       <label>正文字号<input type="range" min="12" max="24" value={prefs.font} onChange={e => patch({ font: +e.target.value })} /><output>{prefs.font} px</output></label>
+      <label>阅读时使用楷体<input type="checkbox" checked={prefs.kai} onChange={e => patch({ kai: e.target.checked })} /></label>
       <label>分栏同步滚动<input type="checkbox" checked={prefs.sync} onChange={e => patch({ sync: e.target.checked })} /></label>
       <label>显示文档缩略图<input type="checkbox" checked={prefs.minimap} onChange={e => patch({ minimap: e.target.checked })} /></label>
       <label>将文档侧栏放在左侧<input type="checkbox" checked={prefs.left} onChange={e => patch({ left: e.target.checked })} /></label>
@@ -118,10 +119,11 @@ export function Settings({ close, preferences }: { close: () => void; preference
 
 export function Help({ close }: { close: () => void }) {
   return <Modal title="使用指南" close={close}><div className="guide">
-    <h3>开始写作</h3><p>按 Ctrl + N 新建，Ctrl + O 打开，也可以直接拖入 Markdown 文件。Ctrl + S 保存，Ctrl + Shift + S 另存为。</p>
+    <h3>从阅读到写作</h3><p>打开文件先阅读。选字复制、按 Ctrl + F 查找或点击目录都能留在原页。双击正文开始编辑，点击「阅读」或按 Ctrl + 3 回到阅读。</p>
+    <p>按 Ctrl + N 新建，Ctrl + O 打开，也可以直接拖入 Markdown 文件。Ctrl + S 保存，Ctrl + Shift + S 另存为。</p>
     <h3>全屏与缩放</h3><p>按 F11 切换全屏，Esc 退出全屏。按住 Ctrl 滚动鼠标滚轮可以缩放正文，按 Ctrl + 0 复位。点击右侧缩略图或拖动高亮框即可快速定位。</p>
     <h3>标题与目录</h3><p>将光标放在一行文字中，点击工具栏的标题级别，选择正文或 H1 到 H6。目录会自动更新，点击条目即可跳转。</p>
-    <h3>预览与交互</h3><p>用 Ctrl + 1、2、3 切换编辑、分栏与预览。点击预览中的任务框可更改完成状态，拖动分隔线可调节分栏宽度。</p>
+    <h3>预览与交互</h3><p>编辑时按 Ctrl + 1 看源码，Ctrl + 2 打开分栏。点击分栏预览中的任务框可更改完成状态，拖动分隔线可调节分栏宽度。</p>
     <p>点击「插入块」可添加代码、公式、Mermaid、SVG 或交互 HTML。在已有块内按 Ctrl + Enter 可重新编辑。</p>
     <p>普通 HTML 代码块只显示源码。要运行自包含页面，请选择「交互 HTML」，粘贴源码，预览后点击「应用到正文」。打开陌生文档前可在偏好设置中关闭交互。</p>
     <h3>文档和图片</h3><p>使用 UTF-8 文档。本地图片请放在文档目录或其子目录中，使用相对路径引用。也可插入 HTTPS 图片链接。</p>

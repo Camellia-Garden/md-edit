@@ -11,6 +11,7 @@ import { BlockPanel, Help, initialBlock, Recent, Settings } from './Panels'
 import { useDocuments, type Tab } from './documents'
 import { usePreferences } from './preferences'
 import { Minimap } from './Minimap'
+import { ReadingSearch, sourcePosition } from './Reading'
 
 const desktop = window.desktop
 type Panel = 'help' | 'settings' | 'recent' | {
@@ -59,7 +60,13 @@ function App() {
   const [panel, setPanel] = useState<Panel>(null)
   const docs = useDocuments(notify, !!panel && typeof panel === 'object')
   const { current, change, tabs } = docs
-  const { mode } = prefs
+  const { mode } = current
+  const reading = mode === 'read'
+  const [drawer, setDrawer] = useState(false)
+  const [search, setSearch] = useState(false)
+  const sidebar = reading ? drawer : prefs.sidebar
+  const positions = useRef(new Map<number, { top: number; line?: number }>()).current
+  const pending = useRef<{ line: number; offset: number } | null>(null)
   const [outline, setOutline] = useState(true)
   const [maximized, setMaximized] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
@@ -102,19 +109,46 @@ function App() {
   }, [views, current.id, size, mode])
   useEffect(() => { document.title = (dirty ? '● ' : '') + current.name + ' - 汐笺' }, [current.name, dirty])
   useLayoutEffect(() => {
+    setSearch(false)
+    setDrawer(false)
     setSeen(1)
-    if (preview.current) preview.current.scrollTop = 0
+    suppress.current.until = 0
+    const page = preview.current!
+    if (mode === 'read') {
+      const position = positions.get(current.id)
+      page.scrollTop = position?.top ?? 0
+      if (position?.line !== undefined && position.line !== current.line) {
+        const blocks = page.querySelectorAll<HTMLElement>('[data-line]')
+        const block = Array.from(blocks).findLast(el => Number(el.dataset.line) <= current.line)
+        if (block) {
+          const offset = current.line - Number(block.dataset.line)
+          const target = offset > 0 ? block.querySelectorAll('br')[offset - 1] ?? block : block
+          target.scrollIntoView({ block: 'center' })
+        }
+      }
+      sync('preview')
+      return
+    }
+    if (pending.current) {
+      const { line, offset } = pending.current
+      pending.current = null
+      jumpToLine(activeView(), line, offset)
+    }
     if (prefs.sync && mode === 'split') {
       const frame = requestAnimationFrame(() => sync('source'))
       return () => cancelAnimationFrame(frame)
     }
-  }, [current.id, mode, prefs.sync])
+  }, [current.id, mode])
+  useEffect(() => {
+    for (const id of positions.keys()) if (!views.has(id)) positions.delete(id)
+  }, [tabs.length, current.id, views, positions])
   const notifyError = (error: unknown) => notify(error instanceof Error ? error.message : String(error))
   function sync(source: 'source' | 'preview') {
     const page = preview.current
     const view = activeView()
     if (!page || !view) return
     if (mode === 'read' && source === 'preview') {
+      positions.set(current.id, { top: page.scrollTop })
       const top = page.getBoundingClientRect().top + 56
       const anchors = Array.from(page.querySelectorAll<HTMLElement>('[data-anchor]'))
       const near = anchors.findLast(el => el.getBoundingClientRect().top <= top)
@@ -132,6 +166,7 @@ function App() {
     to.scrollTop = fraction * (to.scrollHeight - to.clientHeight)
   }
   function go(line: number) {
+    setDrawer(false)
     suppress.current = { source: 'jump', until: performance.now() + 160 }
     if (mode !== 'read') jumpToLine(activeView(), line)
     if (mode !== 'edit') {
@@ -140,6 +175,7 @@ function App() {
     }
   }
   function block(kind?: BlockKind, line?: number) {
+    if (reading) return
     const view = activeView()
     if (!view) return
     const match = !kind && getBlock(view, line)
@@ -150,14 +186,17 @@ function App() {
   }
   const run: Run = id => {
     switch (id) {
-      case 'new': docs.add(); if (mode === 'read') patch({ mode: 'split' }); break
+      case 'new': docs.add(); break
       case 'open': void docs.open().catch(notifyError); break
       case 'save': case 'saveAs': void docs.save(current, id === 'saveAs'); break
       case 'close': void docs.close(current); break
       case 'example': docs.add(true); break
       case 'settings': case 'help': case 'recent': setPanel(id); break
       case 'defaults': void desktop?.defaultApps().catch(notifyError); break
-      case 'toggleSidebar': patch({ sidebar: !prefs.sidebar }); break
+      case 'toggleSidebar':
+        if (reading) setDrawer(!drawer)
+        else patch({ sidebar: !prefs.sidebar })
+        break
       case 'sync': patch({ sync: !prefs.sync }); break
       case 'minimap': patch({ minimap: !prefs.minimap }); break
       case 'larger': zoomBy(10); break
@@ -168,23 +207,42 @@ function App() {
         else if (document.fullscreenElement) void document.exitFullscreen().catch(notifyError)
         else void document.documentElement.requestFullscreen().catch(notifyError)
         break
-      case 'edit': case 'split': case 'read': patch({ mode: id }); break
+      case 'read':
+        if (!reading) {
+          if (!positions.has(current.id)) positions.set(current.id, { top: 0, line: 1 })
+          change(current.id, { mode: 'read' })
+        }
+        break
+      case 'edit': case 'split':
+        if (!reading) {
+          change(current.id, { mode: id })
+          patch({ mode: id })
+        }
+        break
+      case 'find':
+        if (reading) {
+          setSearch(true)
+          document.querySelector<HTMLInputElement>('.reading-search input')?.select()
+        } else applyAction(activeView(), 'find')
+        break
       case 'editBlock': block(); break
       case 'block': block('code'); break
       case 'math-block': case 'svg': case 'mermaid': case 'interactive-html': block(id); break
       default: {
         const view = activeView()
-        if (!view) break
-        if (mode === 'read') {
-          patch({ mode: 'split' })
-          requestAnimationFrame(() => applyAction(view, id))
-        } else applyAction(view, id)
+        if (view && !reading) applyAction(view, id)
       }
     }
   }
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (e.isComposing || e.altKey || panel) return
+      if (e.key === 'Escape' && (search || drawer)) {
+        e.preventDefault()
+        setSearch(false)
+        setDrawer(false)
+        return
+      }
       if (e.key === 'F11' || (e.key === 'Escape' && fullscreen
         && !document.querySelector('[role=menu], .cm-panel, .cm-tooltip-autocomplete'))) {
         e.preventDefault()
@@ -243,15 +301,18 @@ function App() {
   } as CSSProperties
   const closePanel = () => setPanel(null)
 
-  return <div className="app" style={style} data-side={prefs.left ? 'left' : 'right'}
-    data-portrait={!prefs.left && prefs.sidebar && !!wallpaper} data-coast={prefs.wallpaper === 'coast'}>
+  return <div className="app" style={style} data-side={prefs.left ? 'left' : 'right'} data-reading={reading}
+    data-portrait={!reading && !prefs.left && prefs.sidebar && !!wallpaper} data-coast={prefs.wallpaper === 'coast'} data-kai={prefs.kai}>
     {wallpaper && <div className="wall" style={{ backgroundImage: 'url("' + wallpaper + '")' }} />}
     <header className="titlebar">
       <div className="brand"><img src="./quill.svg" alt="" /><strong>汐笺</strong></div>
       <MainMenu run={run} checked={[mode, prefs.sync ? 'sync' : '', fullscreen ? 'fullscreen' : '', prefs.minimap ? 'minimap' : '']} />
+      {reading && <button className="drawer-toggle" aria-expanded={drawer} onClick={() => run('toggleSidebar')}
+        title="文档与目录  Ctrl+\\"><PanelLeft size={15} />目录</button>}
       <div className="filename" title={current.path || current.name}>{dirty && <em />}{current.name}</div>
       <div className="win-actions">
-        <button className="save primary" disabled={docs.busy} title="保存  Ctrl+S" onClick={() => run('save')}><Save size={16} />{docs.busy ? '保存中' : '保存'}</button>
+        {(!reading || dirty) && <button className="save primary" disabled={docs.busy} title="保存  Ctrl+S" onClick={() => run('save')}><Save size={15} />{docs.busy ? '保存中' : '保存'}</button>}
+        {reading && <IconButton icon={Search} label="在文中查找  Ctrl+F" onClick={() => run('find')} size={16} />}
         <IconButton icon={Settings2} label="偏好设置" onClick={() => run('settings')} size={19} />
         <IconButton icon={fullscreen ? Minimize : Maximize} label={fullscreen ? '退出全屏  F11' : '进入全屏  F11'} onClick={() => run('fullscreen')} size={17} />
         {desktop && <div className="window-buttons">
@@ -262,7 +323,7 @@ function App() {
       </div>
     </header>
     <main>
-      {prefs.sidebar && <aside className="sidebar glass">
+      {sidebar && <aside className="sidebar glass">
         <div className="side-top"><Files size={17} /><b>文档</b>
           <IconButton icon={FolderOpen} label="打开文件" onClick={() => run('open')} />
           <IconButton icon={Plus} label="新建文档" onClick={() => run('new')} size={19} />
@@ -286,8 +347,9 @@ function App() {
           <button onClick={() => run('settings')}><Wallpaper size={16} />壁纸与外观<ChevronRight size={15} /></button>
         </div>
       </aside>}
-      <div className="work">
-        <Toolbar run={run} mode={mode} heading={heading} sidebar={prefs.sidebar} />
+      <div className="work" onPointerDown={() => { if (drawer) setDrawer(false) }}>
+        {reading && search && <ReadingSearch page={preview} close={() => setSearch(false)} />}
+        {!reading && <Toolbar run={run} mode={mode} heading={heading} sidebar={prefs.sidebar} />}
         <div className={'panes ' + mode} ref={panes}>
           <section className="pane glass source" hidden={mode === 'read'}>
             <div className="pane-title"><CodeXml size={18} /><b>Markdown</b>
@@ -309,23 +371,32 @@ function App() {
                 {prefs.sync ? <Link2 size={16} /> : <Link2Off size={16} />}同步滚动</button>}
             </div>
             <div className="pane-body">
-              <div id="preview" ref={preview} onScroll={() => sync('preview')}>
+              <div id="preview" ref={preview} onScroll={() => sync('preview')} onDoubleClick={event => {
+                if (!reading || event.button !== 0) return
+                const pos = sourcePosition(event, activeView().state.doc)
+                if (!pos) return
+                positions.set(current.id, { top: event.currentTarget.scrollTop, line: pos.line })
+                pending.current = pos
+                window.getSelection()?.removeAllRanges()
+                change(current.id, { mode: prefs.mode === 'edit' ? 'edit' : 'split' })
+              }}>
                 {mode !== 'edit' && <Preview text={current.text} key={current.id} allowInteractive={prefs.interactive}
-                  onTask={onTask} onLink={link} resolveImage={readImage} onEditBlock={onEditBlock} />}
-                {!current.text && <p className="blank-preview">在编辑区写下第一行，预览会显示在这里。</p>}
+                  onTask={reading ? undefined : onTask} onLink={link} resolveImage={readImage} onEditBlock={reading ? undefined : onEditBlock} />}
+                {!current.text && <p className="blank-preview">{reading ? '双击此处，写下第一行。' : '在编辑区写下第一行，预览会显示在这里。'}</p>}
               </div>
-              {prefs.minimap && mode === 'read' && <Minimap views={views} id={current.id} text={current.text} size={size} preview={preview} />}
+              {prefs.minimap && mode === 'read' && <Minimap views={views} id={current.id} text={current.text} size={size * 1.1875} preview={preview} />}
             </div>
           </section>
         </div>
       </div>
     </main>
     <footer className="status">
-      <span className="save-state">{dirty ? <em /> : <Check size={15} />}{dirty ? '有未保存的更改' : current.demo ? '示例文档' : current.path ? '已保存' : '本地文档'}</span>
+      {reading && <><span className="read-state"><BookOpen size={14} />阅读</span><span>双击正文编辑</span></>}
+      {(!reading || dirty) && <span className="save-state">{dirty ? <em /> : <Check size={15} />}{dirty ? '有未保存的更改' : current.demo ? '示例文档' : current.path ? '已保存' : '本地文档'}</span>}
       <span>{stats.words} 字</span><span>{stats.lines} 行</span>
-      <span className="cursor">第 {current.line} 行，第 {current.col} 列</span>
+      <span className="cursor">{reading ? activeHeading?.text : `第 ${current.line} 行，第 ${current.col} 列`}</span>
       <button className="zoom-status" title="Ctrl + 滚轮缩放正文，点击恢复 100%" onClick={() => zoomBy(0)}><Search size={13} />{prefs.zoom}%</button>
-      <i /><span>UTF-8{current.bom ? ' BOM' : ''}</span><span>{current.eol}</span><i /><span><ChevronsUpDown size={13} />Markdown</span>
+      {!reading && <><i /><span>UTF-8{current.bom ? ' BOM' : ''}</span><span>{current.eol}</span><i /><span><ChevronsUpDown size={13} />Markdown</span></>}
     </footer>
     {message && <div className="toast" role="status">{message}</div>}
     {panel === 'settings' && <Settings preferences={prefsState} close={closePanel} />}
@@ -337,7 +408,6 @@ function App() {
         if (view) {
           docs.select(panel.id)
           applyBlock(view, input, panel.range)
-          if (mode === 'read' && !panel.range) patch({ mode: 'split' })
         }
         closePanel()
       }} />}

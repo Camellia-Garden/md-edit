@@ -181,7 +181,7 @@ function createWindow() {
   win = new BrowserWindow({
     title: '汐笺', icon: path.join(__dirname, '../build/icon.ico'),
     width: Math.min(width, 1440), height: Math.min(height, 920), minWidth: 930, minHeight: 610,
-    frame: false, show: false, fullscreen: true, backgroundColor: '#e7f4ff',
+    frame: false, show: false, backgroundColor: '#e7f4ff',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true,
       nodeIntegration: false, webSecurity: true, webviewTag: false, navigateOnDragDrop: false,

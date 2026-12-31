@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 export type Mode = 'edit' | 'split' | 'read'
 export type Settings = {
   font: number
+  kai: boolean
   zoom: number
   minimap: boolean
   opacity: number
@@ -16,7 +17,7 @@ export type Settings = {
 }
 
 export const defaults: Settings = {
-  font: 16, zoom: 100, minimap: true, opacity: 76, sidebar: true, left: false, sync: true, interactive: true, mode: 'split', split: 48, wallpaper: 'coast',
+  font: 16, kai: true, zoom: 100, minimap: true, opacity: 76, sidebar: true, left: false, sync: true, interactive: true, mode: 'split', split: 48, wallpaper: 'coast',
 }
 
 async function wallpaperDB(value?: File | null): Promise<File | undefined> {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import sample from './sample.md?raw'
+import type { Mode } from './preferences'
 
 export type Tab = DesktopFile & {
   id: number
@@ -7,13 +8,14 @@ export type Tab = DesktopFile & {
   demo?: boolean
   line: number
   col: number
+  mode: Mode
 }
 let sequence = 0
 function tab(file?: DesktopFile, demo = false): Tab {
   const id = ++sequence
   const text = demo ? sample.replace(/\r\n/g, '\n') : ''
   const doc = file ?? { path: '', name: demo ? '写给夏天的信.md' : '未命名' + (id - 1) + '.md', text, eol: 'LF', bom: false }
-  return { ...doc, demo, id, saved: doc.text, line: 1, col: 1 }
+  return { ...doc, demo, id, saved: doc.text, line: 1, col: 1, mode: file || demo ? 'read' : 'split' }
 }
 const blank = (t: Tab) => !t.path && t.text === t.saved && (!t.text || t.demo)
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()

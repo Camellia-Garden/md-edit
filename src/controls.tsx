@@ -34,8 +34,8 @@ export const actions: Record<Command, Item> = {
   new: ['新建文档', FilePlus2, 'Ctrl+N'], open: ['打开文件', FolderOpen, 'Ctrl+O'], save: ['保存', Save, 'Ctrl+S'],
   saveAs: ['另存为', SaveAll, 'Ctrl+Shift+S'], close: ['关闭文档', FileX, 'Ctrl+W'],
   settings: ['偏好设置', Settings2, 'Ctrl+,'], toggleSidebar: ['切换侧栏', PanelLeft, 'Ctrl+\\'],
-  sync: ['同步滚动', RefreshCw], edit: ['编辑', SquarePen, 'Ctrl+1'], split: ['分栏', Columns2, 'Ctrl+2'],
-  read: ['预览', BookOpen, 'Ctrl+3'], help: ['使用指南', CircleHelp, 'F1'], example: ['打开示例文档', FileText],
+  sync: ['同步滚动', RefreshCw], edit: ['源码', SquarePen, 'Ctrl+1'], split: ['分栏', Columns2, 'Ctrl+2'],
+  read: ['阅读', BookOpen, 'Ctrl+3'], help: ['使用指南', CircleHelp, 'F1'], example: ['打开示例文档', FileText],
   defaults: ['设置默认打开方式', MonitorCog], recent: ['最近打开', History],
   fullscreen: ['全屏', Maximize, 'F11'], minimap: ['文档缩略图', Map],
   larger: ['放大正文', ZoomIn, 'Ctrl++'], smaller: ['缩小正文', ZoomOut, 'Ctrl+−'], resetZoom: ['重置缩放', RotateCcw, 'Ctrl+0'],
@@ -115,8 +115,14 @@ function Popover({ title, children, items, run, checked = [], className = '' }: 
   </>
 }
 
+const readingMenus: Record<string, MenuList> = {
+  文件: menus.文件,
+  视图: ['toggleSidebar', 'minimap', 'fullscreen', '-', 'larger', 'smaller', 'resetZoom', '-', 'settings'],
+  帮助: menus.帮助,
+}
+
 export function MainMenu({ run, checked }: { run: Run; checked: string[] }) {
-  return <nav className="main-menu">{Object.entries(menus).map(([label, list]) =>
+  return <nav className="main-menu">{Object.entries(checked.includes('read') ? readingMenus : menus).map(([label, list]) =>
     <Popover key={label} title={label} items={list} run={run} checked={checked}>{label}</Popover>)}</nav>
 }
 

@@ -42,9 +42,10 @@ export function toggleTask(view: EditorView, line: number, checked: boolean) {
   if (update) view.dispatch({ ...update, userEvent: 'input.task', annotations: isolateHistory.of('full') })
 }
 
-export function jumpToLine(view: EditorView, line: number) {
+export function jumpToLine(view: EditorView, line: number, offset = 0) {
   const { doc } = view.state
-  const anchor = doc.line(Math.max(1, Math.min(doc.lines, line))).from
+  const target = doc.line(Math.max(1, Math.min(doc.lines, line)))
+  const anchor = target.from + Math.min(target.length, Math.max(0, offset))
   view.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: 'start', yMargin: 18 }) })
   view.focus()
 }

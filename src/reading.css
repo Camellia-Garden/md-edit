@@ -1,0 +1,75 @@
+/* Keep the same compact window controls when moving between reading and writing. */
+.titlebar { flex-basis: 36px; padding-inline: 13px 14px; gap: 12px; }
+.brand { gap: 6px; }
+.brand img { width: 25px; height: 25px; }
+.brand strong { font-size: 18px; }
+.main-menu button, .drawer-toggle { padding: 3px 8px; font-size: 12.5px; border-radius: 5px; }
+.drawer-toggle { color: #275b87; gap: 5px; }
+.drawer-toggle::before { content: ''; height: 13px; width: 1px; background: var(--line); margin-left: -12px; margin-right: 7px; }
+.win-actions { gap: 4px; }
+.win-actions .save { min-height: 26px; padding: 0 11px; font-size: 12px; border-radius: 6px; margin-right: 5px; }
+.window-buttons .icon { height: 35px; border-radius: 0; }
+.filename { max-width: min(40%, 100% - 655px); font-size: 12.5px; }
+.status { flex-basis: 23px; padding-inline: 14px; gap: 15px; font-size: 12px; }
+.zoom-status { padding: 1px 6px; }
+main { --gap: 8px; }
+.toolbar { flex-basis: 40px; padding: 3px 8px; border-radius: 10px; }
+.toolbar .icon, .toolbar .head-select, .toolbar .block-select { height: 29px; }
+.modes { padding: 2px; }
+.modes button { height: 26px; }
+.pane-title { flex-basis: 32px; padding-inline: 14px 10px; font-size: 12px; }
+.app[data-portrait=true][data-coast=true] .wall { inset: 36px 0 23px; }
+.pane.glass { border-radius: 11px; }
+
+.app[data-reading=true] {
+  --ink: #193953;
+  --accent: #287cb9;
+  --hand: 'STKaiti', 'KaiTi', 'Kaiti SC', 'STSong', serif;
+  & .filename { display: flex; max-width: min(40%, 100% - 585px); }
+  & main { --gap: 0px; position: relative; }
+  & .sidebar {
+    position: absolute; inset-block: 9px; width: clamp(237px, 20vw, 300px); z-index: 2;
+    background: linear-gradient(165deg, #f8fcfffa, #eaf5fff2);
+    box-shadow: 0 6px 32px #163f6f38; backdrop-filter: blur(18px);
+  }
+  &[data-side=right] .sidebar { right: 10px; }
+  &[data-side=left] .sidebar { left: 10px; }
+  & .pane-title { display: none; }
+  & .result {
+    border: none; border-radius: 0; box-shadow: none;
+    --portrait-sheet: max(calc(var(--sheet) * .74), calc(2 * var(--sheet) - 1));
+    background: linear-gradient(102deg, rgb(248 252 255 / calc(var(--sheet) + .12)), rgb(248 252 255 / var(--sheet)) 49%, rgb(249 252 255 / var(--portrait-sheet)) 81%, rgb(246 251 255 / var(--sheet)));
+  }
+  & #preview { padding: clamp(24px, 3.7vh, 58px) clamp(26px, 3.5vw, 84px) 64px; font-size: calc(var(--size) * 1.1875); }
+  & #preview .markdown-body {
+    max-width: none; text-shadow: 0 0 3px #fffe, 0 1px 4px #fffd;
+    letter-spacing: .025em; line-height: 1.9;
+  }
+  &[data-kai=true] #preview .markdown-body { font-family: Georgia, var(--hand); }
+  & #preview .markdown-body :is(h1,h2,h3,h4,h5,h6) { color: #163d60; letter-spacing: .065em; }
+  & #preview .markdown-body h1 { font-size: 1.94em; margin-bottom: .48em; }
+  & #preview .markdown-body h2 { margin: 1.03em 0 .42em; font-size: 1.39em; }
+  & #preview .markdown-body h2::before { width: 3px; top: .25em; height: .96em; }
+  & #preview .markdown-body h3 { margin: .95em 0 .45em; }
+  & #preview .markdown-body > :first-child { margin-top: 0; }
+  & #preview .markdown-body blockquote {
+    padding: .5em 1em; color: #295579; border-color: #489bd1;
+    background: linear-gradient(90deg, #c7e6ffa6, #dff2ff55 62%, transparent);
+  }
+  & #preview .markdown-body :is(.md-block-bar,.md-table) { font-family: 'Segoe UI', 'Microsoft YaHei UI', sans-serif; font-size: .88em; }
+  & #preview .markdown-body :is(.md-block, code, .katex) { letter-spacing: normal; text-shadow: none; }
+  & .minimap { flex-basis: clamp(55px, 6vw, 108px); background: #f4faff60; }
+  & .minimap output { line-height: 21px; }
+  & .cursor { max-width: 36%; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  & .read-state { color: #216aa5; font-weight: 600; }
+}
+.reading-search {
+  position: absolute; top: 10px; right: 8%; z-index: 1; display: flex; align-items: center;
+  padding: 4px 6px 4px 10px; gap: 4px; background: #f6fbfffa; border-radius: 8px;
+  box-shadow: 0 4px 20px #163f6f29; font-size: 13px;
+}
+.reading-search input { padding: 3px 6px; width: 190px; border-radius: 4px; background: transparent; border: none; }
+.reading-search input:focus { outline: none; }
+.reading-search output { padding-inline: 6px; color: var(--muted); }
+.reading-search .icon { width: 25px; height: 25px; }
+::highlight(reading-match) { background: #ffdc87; color: #20354a; }
