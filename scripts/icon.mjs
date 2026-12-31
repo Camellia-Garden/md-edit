@@ -2,9 +2,18 @@ import { Resvg } from '@resvg/resvg-js'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import pngToIco from 'png-to-ico'
 
-const mark = readFileSync('public/quill.svg', 'utf8')
-const badge = mark.replace('viewBox="0 0 64 64">', 'viewBox="-10 -10 84 84"><rect x="-10" y="-10" width="84" height="84" rx="19" fill="#eff9ff"/>')
-const sizes = [16, 24, 32, 48, 64, 128, 256]
+// Windows requests 20 and 40 px icons at 125% scaling, 24 and 48 px at 150%.
+const sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
+const load = name => readFileSync(name, 'utf8')
+const fox = load('public/letter-fox.svg')
+const page = load('build/markdown.svg')
+const smallPage = load('build/markdown-small.svg')
+
 mkdirSync('build', { recursive: true })
-writeFileSync('build/icon.ico', await pngToIco(sizes.map(value =>
-  new Resvg(badge, { fitTo: { mode: 'width', value } }).render().asPng())))
+for (const [name, source] of [
+  ['icon', () => fox],
+  ['markdown', size => size <= 24 ? smallPage : page],
+]) {
+  const images = sizes.map(value => new Resvg(source(value), { fitTo: { mode: 'width', value } }).render().asPng())
+  writeFileSync('build/' + name + '.ico', await pngToIco(images))
+}

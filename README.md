@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/quill.svg" width="58" alt="">
+  <img src="public/letter-fox.svg" width="58" alt="">
 </p>
 
 <h1 align="center">汐笺 · Shiojian</h1>
@@ -175,6 +175,7 @@ npm start
 | 命令 | 用途 |
 | :--- | :--- |
 | `npm run dev` | 在浏览器中预览，保存时下载副本 |
+| `npm run icons` | 分别生成汐笺应用图标和 Markdown 文件图标，构建时自动执行 |
 | `npm run build` | 检查 TypeScript 类型并构建前端 |
 | `npm run desktop` | 使用已有构建启动 Electron |
 | `npm test` | 运行单元测试 |

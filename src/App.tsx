@@ -379,7 +379,7 @@ function App() {
     data-family={prefs.family} data-width={prefs.width} data-scene={scene} data-dark={scene === 'stars' || scene === 'moon'}>
     {wallpaper && <div className="wall" style={{ backgroundImage: 'url("' + wallpaper + '")' }} />}
     <header className="titlebar">
-      <div className="brand"><img src="./quill.svg" alt="" /><strong>汐笺</strong></div>
+      <div className="brand"><img src="./letter-fox.svg" alt="" /><strong>汐笺</strong></div>
       <MainMenu run={run} checked={[mode, prefs.sync ? 'sync' : '', fullscreen ? 'fullscreen' : '', prefs.minimap ? 'minimap' : '']} />
       {reading && <button className="drawer-toggle" aria-expanded={drawer} onClick={() => run('toggleSidebar')}
         title="文档与目录  Ctrl+\\"><PanelLeft size={15} />目录</button>}

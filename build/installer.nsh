@@ -26,7 +26,8 @@
 !macro customInstall
   WriteRegStr SHELL_CONTEXT "Software\Classes\${SHIO_PROGID}" "" "Markdown"
   WriteRegStr SHELL_CONTEXT "Software\Classes\${SHIO_PROGID}" "AppUserModelID" "${APP_ID}"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\${SHIO_PROGID}\DefaultIcon" "" '"$appExe",0'
+  ; Explorer needs a real file outside app.asar. Keep the application icon on the EXE.
+  WriteRegStr SHELL_CONTEXT "Software\Classes\${SHIO_PROGID}\DefaultIcon" "" '"$INSTDIR\resources\markdown.ico",0'
   WriteRegStr SHELL_CONTEXT "Software\Classes\${SHIO_PROGID}\shell\open\command" "" '"$appExe" -- "%1"'
   WriteRegStr SHELL_CONTEXT "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}" "FriendlyAppName" "${PRODUCT_NAME}"
   WriteRegStr SHELL_CONTEXT "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}\shell\open\command" "" '"$appExe" -- "%1"'
