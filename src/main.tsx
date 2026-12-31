@@ -3,5 +3,6 @@ import App from './App'
 import './style.css'
 import './panels.css'
 import './reading.css'
+import './features.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

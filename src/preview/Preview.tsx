@@ -1,10 +1,12 @@
 import { createElement, Fragment, memo, useEffect, useState, type MouseEvent, type ReactNode } from 'react'
-import { ImageOff } from 'lucide-react'
+import { fold, unfold } from '../Section'
+import { ChevronDown, ImageOff } from 'lucide-react'
 import { EditButton, FencedBlock, Formula } from './blocks'
 import { fenceKind, parseMarkdown, plainText, type MarkdownNode } from './markdown'
 
 export type PreviewProps = {
   text: string
+  collapsible?: boolean
   onTask?: (line: number, checked: boolean) => void
   onLink?: (href: string) => void
   resolveImage?: (src: string) => Promise<string | null>
@@ -47,10 +49,11 @@ function followLink(event: MouseEvent<HTMLAnchorElement>, href: string, open?: P
   try { target = decodeURIComponent(target) } catch { /* Literal percent in an anchor. */ }
   const headings = root?.querySelectorAll<HTMLElement>('[data-anchor]')
   const found = Array.from(headings || []).find(el => el.dataset.anchor === target.toLowerCase())
+  if (found && root && found.closest('[hidden]')) unfold(root)
   found?.scrollIntoView({ block: 'start' })
 }
 
-function renderNodes(nodes: MarkdownNode[], props: PreviewProps): ReactNode {
+function renderNodes(nodes: MarkdownNode[], props: PreviewProps, top = false): ReactNode {
   const occurrence = new Map<string, number>()
   return nodes.map(({ token, children, task, anchor }) => {
     const { type, content, tag } = token
@@ -88,7 +91,10 @@ function renderNodes(nodes: MarkdownNode[], props: PreviewProps): ReactNode {
           alt={plainText(children)} resolve={props.resolveImage} />
       }
       case 'heading_open':
-        return createElement(tag, { key, ...location, 'data-anchor': anchor }, body)
+        if (!props.collapsible || !top) return createElement(tag, { key, ...location, 'data-anchor': anchor }, body)
+        return createElement(tag, { key, ...location, 'data-anchor': anchor, 'aria-label': plainText(children) },
+          <button className="fold" aria-expanded="true" aria-label="折叠或展开章节" title="折叠或展开章节"
+            onClick={event => fold(event.currentTarget)}><ChevronDown size={15}/></button>, body)
       case 'list_item_open':
         if (task === undefined) return <li key={key} {...location}>{body}</li>
         return <li key={key} {...location} className={'md-task' + (task ? ' md-done' : '')}>
@@ -118,5 +124,5 @@ function renderNodes(nodes: MarkdownNode[], props: PreviewProps): ReactNode {
 
 export const Preview = memo(function Preview(props: PreviewProps) {
   const { blocks } = parseMarkdown(props.text)
-  return <article className="markdown-body">{renderNodes(blocks, props)}</article>
+  return <article className="markdown-body">{renderNodes(blocks, props, true)}</article>
 })

@@ -10,6 +10,9 @@ if (process.isMainFrame) {
   }
   contextBridge.exposeInMainWorld('desktop', {
     open: call('open'),
+    exportFile: call('exportFile'),
+    folder: call('folder'),
+    folderFile: call('folderFile'),
     openRecent: call('openRecent'),
     save: call('save'),
     recent: call('recent'),

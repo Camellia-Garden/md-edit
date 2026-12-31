@@ -1,5 +1,6 @@
 const { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, screen, session, shell } = require('electron')
 const path = require('node:path')
+const fs = require('node:fs/promises')
 const { pathToFileURL } = require('node:url')
 const { Documents, Recents, extensions, pathsFromArgs, isMarkdown, containedBy } = require('./files.cjs')
 
@@ -95,7 +96,7 @@ async function confirmOverwrite(file, removed) {
   return result.response === 1
 }
 
-async function saveFile(source, text, suggestedName, saveAs) {
+async function saveFile(source, text, suggestedName, saveAs, automatic) {
   let destination = source
   try {
     if (!source || saveAs) {
@@ -109,7 +110,7 @@ async function saveFile(source, text, suggestedName, saveAs) {
       if (result.canceled || !result.filePath) return null
       destination = result.filePath
     }
-    const saved = await docs.save(source, text, destination, confirmOverwrite)
+    const saved = await docs.save(source, text, destination, automatic ? async () => false : confirmOverwrite)
     if (saved) await recent.add(saved.path)
     return saved
   } catch (error) {
@@ -139,6 +140,28 @@ function registerBridge() {
     return result.canceled ? [] : openFiles(result.filePaths)
   })
   handle('openRecent', async file => recent.has(file) ? (await openFiles([file]))[0] ?? null : null)
+  handle('exportFile', (name, format, html) => require('./export.cjs').exportFile(win, name, format, html))
+  let folderRoot
+  const accessible = async file => {
+    const real = await fs.realpath(file)
+    if (!folderRoot || (folderRoot !== real && !containedBy(folderRoot, real))) throw new Error('请重新选择文件夹')
+    return real
+  }
+  handle('folder', async file => {
+    if (file == null) {
+      const choice = await dialog.showOpenDialog(win, { title: '打开笔记文件夹', properties: ['openDirectory'] })
+      if (choice.canceled) return null
+      folderRoot = await fs.realpath(choice.filePaths[0])
+      file = folderRoot
+    }
+    const root = await accessible(file)
+    const rows = (await fs.readdir(root, { withFileTypes: true }))
+      .filter(item => !item.isSymbolicLink() && (item.isDirectory() || item.isFile() && isMarkdown(item.name)))
+      .map(item => ({ name: item.name, path: path.join(root, item.name), folder: item.isDirectory() }))
+      .sort((a, b) => Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name, 'zh', { numeric: true }))
+    return { path: root, parent: root === folderRoot ? null : path.dirname(root), rows }
+  })
+  handle('folderFile', async file => openFiles([await accessible(file)]))
   handle('recent', () => recent.list())
   handle('clearRecent', () => recent.clear())
   handle('release', file => docs.release(file))

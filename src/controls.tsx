@@ -17,7 +17,7 @@ export const blockLabels: Record<BlockKind, string> = {
 
 type Command = EditorAction | 'block' | 'editBlock' | 'math-block' | 'mermaid' | 'svg' | 'interactive-html'
   | 'new' | 'open' | 'save' | 'saveAs' | 'close' | 'settings' | 'toggleSidebar' | 'sync'
-  | 'help' | 'example' | 'defaults' | 'recent' | 'fullscreen' | 'minimap' | 'larger' | 'smaller' | 'resetZoom' | Mode
+  | 'folder' | 'archive' | 'export' | 'help' | 'example' | 'defaults' | 'recent' | 'fullscreen' | 'minimap' | 'larger' | 'smaller' | 'resetZoom' | Mode
 export type Run = (key: Command) => void
 type Item = [string, LucideIcon, string?]
 export const actions: Record<Command, Item> = {
@@ -36,6 +36,7 @@ export const actions: Record<Command, Item> = {
   settings: ['偏好设置', Settings2, 'Ctrl+,'], toggleSidebar: ['切换侧栏', PanelLeft, 'Ctrl+\\'],
   sync: ['同步滚动', RefreshCw], edit: ['源码', SquarePen, 'Ctrl+1'], split: ['分栏', Columns2, 'Ctrl+2'],
   read: ['阅读', BookOpen, 'Ctrl+3'], help: ['使用指南', CircleHelp, 'F1'], example: ['打开示例文档', FileText],
+  folder: ['打开笔记文件夹', FolderOpen], archive: ['草稿与历史', History], export: ['导出文档', SaveAll],
   defaults: ['设置默认打开方式', MonitorCog], recent: ['最近打开', History],
   fullscreen: ['全屏', Maximize, 'F11'], minimap: ['文档缩略图', Map],
   larger: ['放大正文', ZoomIn, 'Ctrl++'], smaller: ['缩小正文', ZoomOut, 'Ctrl+−'], resetZoom: ['重置缩放', RotateCcw, 'Ctrl+0'],
@@ -45,11 +46,11 @@ export type MenuList = (Command | '-')[]
 const headers: MenuList = ['paragraph', 'h1', 'h2', 'h3', '-', 'h4', 'h5', 'h6']
 const blocks: MenuList = ['block', 'math-block', 'mermaid', 'svg', 'interactive-html', '-', 'editBlock']
 const menus: Record<string, MenuList> = {
-  文件: ['new', 'open', ...(window.desktop ? ['recent' as const] : []), '-', 'save', 'saveAs', '-', 'close'],
+  文件: ['new', 'open', ...(globalThis.window?.desktop ? ['folder' as const, 'recent' as const] : []), 'archive', '-', 'save', 'saveAs', ...(globalThis.window?.desktop ? ['export' as const] : []), '-', 'close'],
   编辑: ['undo', 'redo', '-', 'find', '-', 'bold', 'italic', 'strike', 'bullet', 'ordered', 'task', 'quote'],
   插入: ['link', 'image', 'table', 'code', 'math', '-', ...blocks],
   视图: ['edit', 'split', 'read', '-', 'fullscreen', 'toggleSidebar', 'minimap', 'sync', '-', 'larger', 'smaller', 'resetZoom', '-', 'settings'],
-  帮助: ['help', 'example', ...(window.desktop ? ['defaults' as const] : [])],
+  帮助: ['help', 'example', ...(globalThis.window?.desktop ? ['defaults' as const] : [])],
 }
 
 export function IconButton({ icon: Icon, label, onClick, active = false, size = 17, className = '' }: {

@@ -7,7 +7,7 @@ import type { Text as DocumentText } from '@codemirror/state'
 // the clicked text node, since markup and rendered text have different offsets.
 export function sourcePosition(event: MouseEvent<HTMLDivElement>, doc: DocumentText) {
   const hit = event.target as Element
-  if (hit.closest('a, button, input, textarea, select, iframe, [contenteditable=true]')) return
+  if (hit.closest('a, button, input, textarea, select, iframe, img, [contenteditable=true]')) return
   const block = hit.closest<HTMLElement>('[data-line]')
   if (!block) {
     if (event.currentTarget.querySelector('[data-line]')) return

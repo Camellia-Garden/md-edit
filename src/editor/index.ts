@@ -1,3 +1,4 @@
+import { autocompletion } from '@codemirror/autocomplete'
 import { EditorState } from '@codemirror/state'
 import {
   EditorView, drawSelection, dropCursor, highlightActiveLine, highlightActiveLineGutter,
@@ -17,6 +18,7 @@ export type { EditorAction } from './actions'
 export { applyBlock, getBlock, serializeBlock, type BlockInput, type BlockKind, type EditorBlock } from './blocks'
 
 type EditorCallbacks = {
+  slash?: { label: string; run: () => void }[]
   onChange: (text: string) => void
   onCursor: (line: number, column: number) => void
   onScroll?: () => void
@@ -83,6 +85,19 @@ export function createEditor(parent: HTMLElement, text: string, callbacks: Edito
       drawSelection(), dropCursor(), highlightSpecialChars(), history(), highlightSelectionMatches(),
       markdown({ base: markdownLanguage, codeLanguages: languages, completeHTMLTags: false }),
       search({ top: true }),
+      autocompletion({ activateOnTypingDelay: 60, override: [context => {
+        const line = context.state.doc.lineAt(context.pos)
+        const match = /^\s*\/(\S*)$/.exec(line.text.slice(0, context.pos - line.from))
+        if (!match || !callbacks.slash || /^(?:\/|\*)/.test(match[1])) return null
+        const from = context.pos - match[1].length
+        return { from, options: callbacks.slash.map(({ label, run }, index) => ({
+          label, boost: 40 - index, type: 'keyword',
+          apply(view, _completion, start, end) {
+            view.dispatch({ changes: { from: start - 1, to: end, insert: '' }, selection: { anchor: start - 1 }, userEvent: 'input.complete' })
+            run()
+          },
+        })) }
+      }] }),
       keymap.of([...shortcuts, ...searchKeymap, ...historyKeymap, ...editingKeys, indentWithTab]),
       EditorView.updateListener.of(update => {
         if (update.docChanged) callbacks.onChange(update.state.doc.toString())

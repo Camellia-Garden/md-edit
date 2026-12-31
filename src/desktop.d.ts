@@ -13,10 +13,18 @@ declare global {
     bom: boolean
   }
 
+  interface Notebook {
+    path: string
+    parent: string | null
+    rows: (DesktopRecent & { folder: boolean })[]
+  }
   interface DesktopBridge {
+    exportFile(name: string, format: string, html: string): Promise<boolean>
+    folder(file?: string): Promise<Notebook | null>
+    folderFile(file: string): Promise<DesktopFile[]>
     open(): Promise<DesktopFile[]>
     openRecent(path: string): Promise<DesktopFile | null>
-    save(path: string | null, text: string, suggestedName: string, saveAs?: boolean): Promise<DesktopFile | null>
+    save(path: string | null, text: string, suggestedName: string, saveAs?: boolean, automatic?: boolean): Promise<DesktopFile | null>
     recent(): Promise<DesktopRecent[]>
     clearRecent(): Promise<void>
     release(path: string): Promise<void>

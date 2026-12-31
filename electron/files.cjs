@@ -178,4 +178,4 @@ class Recents {
   }
 }
 
-module.exports = { Documents, Recents, extensions, pathsFromArgs, isMarkdown, containedBy }
+module.exports = { atomicWrite, Documents, Recents, extensions, pathsFromArgs, isMarkdown, containedBy }

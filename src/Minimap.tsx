@@ -46,7 +46,7 @@ export function Minimap({ views, id, text, preview, size }: Props) {
       const padding = preview ? 0 : view.documentPadding.top
       const bottom = preview ? 0 : view.documentPadding.bottom
       const top = scroller.getBoundingClientRect().top - scroller.scrollTop
-      const sections = Array.from(article?.querySelectorAll<HTMLElement>(':scope > [data-line]') || [],
+      const sections = Array.from(article?.querySelectorAll<HTMLElement>(':scope > [data-line]:not([hidden])') || [],
         node => ({ y: node.getBoundingClientRect().top - top, line: Number(node.dataset.line) }))
       let section = 0
       const unit = Math.max(.62, (width - 10) / 79)
