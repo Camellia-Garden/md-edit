@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 export type Mode = 'edit' | 'split' | 'read'
 export type Settings = {
   font: number
+  zoom: number
+  minimap: boolean
   opacity: number
   sidebar: boolean
   left: boolean
@@ -14,7 +16,7 @@ export type Settings = {
 }
 
 export const defaults: Settings = {
-  font: 16, opacity: 76, sidebar: true, left: false, sync: true, interactive: true, mode: 'split', split: 48, wallpaper: 'coast',
+  font: 16, zoom: 100, minimap: true, opacity: 76, sidebar: true, left: false, sync: true, interactive: true, mode: 'split', split: 48, wallpaper: 'coast',
 }
 
 async function wallpaperDB(value?: File | null): Promise<File | undefined> {
@@ -40,6 +42,10 @@ export function usePreferences(notify: (text: string) => void) {
   const [custom, setCustom] = useState<File>()
   const [url, setUrl] = useState('')
   const patch = (changes: Partial<Settings>) => setPrefs(old => ({ ...old, ...changes }))
+  const zoomBy = useCallback((delta: number) => setPrefs(old => {
+    const zoom = delta ? Math.max(60, Math.min(250, old.zoom + delta)) : 100
+    return zoom === old.zoom ? old : { ...old, zoom }
+  }), [])
   useEffect(() => { localStorage.setItem('settings', JSON.stringify(prefs)) }, [prefs])
   useEffect(() => { wallpaperDB().then(setCustom).catch(() => notify('无法读取自定义壁纸')) }, [notify])
   useEffect(() => {
@@ -57,5 +63,5 @@ export function usePreferences(notify: (text: string) => void) {
       patch({ wallpaper: file ? 'custom' : 'coast' })
     } catch { notify('无法读取或保存壁纸，请尝试其他图片') }
   }
-  return { prefs, patch, url, choose }
+  return { prefs, patch, url, choose, zoomBy }
 }

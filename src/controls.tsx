@@ -6,6 +6,7 @@ import {
   SquareCode, ChartNoAxesCombined, PenTool, AppWindow, Radical, PencilLine, Check, X,
   FilePlus2, FolderOpen, Save, SaveAll, FileX, Settings2, PanelLeft, Columns2, SquarePen, BookOpen,
   ListTree, Ellipsis, ChevronDown, CircleHelp, MonitorCog, FileText, RefreshCw, History, type LucideIcon,
+  Maximize, Map, ZoomIn, ZoomOut, RotateCcw,
 } from 'lucide-react'
 import type { EditorAction, BlockKind } from './editor'
 import type { Mode } from './preferences'
@@ -16,7 +17,7 @@ export const blockLabels: Record<BlockKind, string> = {
 
 type Command = EditorAction | 'block' | 'editBlock' | 'math-block' | 'mermaid' | 'svg' | 'interactive-html'
   | 'new' | 'open' | 'save' | 'saveAs' | 'close' | 'settings' | 'toggleSidebar' | 'sync'
-  | 'help' | 'example' | 'defaults' | 'recent' | Mode
+  | 'help' | 'example' | 'defaults' | 'recent' | 'fullscreen' | 'minimap' | 'larger' | 'smaller' | 'resetZoom' | Mode
 export type Run = (key: Command) => void
 type Item = [string, LucideIcon, string?]
 export const actions: Record<Command, Item> = {
@@ -36,6 +37,8 @@ export const actions: Record<Command, Item> = {
   sync: ['同步滚动', RefreshCw], edit: ['编辑', SquarePen, 'Ctrl+1'], split: ['分栏', Columns2, 'Ctrl+2'],
   read: ['预览', BookOpen, 'Ctrl+3'], help: ['使用指南', CircleHelp, 'F1'], example: ['打开示例文档', FileText],
   defaults: ['设置默认打开方式', MonitorCog], recent: ['最近打开', History],
+  fullscreen: ['全屏', Maximize, 'F11'], minimap: ['文档缩略图', Map],
+  larger: ['放大正文', ZoomIn, 'Ctrl++'], smaller: ['缩小正文', ZoomOut, 'Ctrl+−'], resetZoom: ['重置缩放', RotateCcw, 'Ctrl+0'],
 }
 export type MenuList = (Command | '-')[]
 
@@ -45,7 +48,7 @@ const menus: Record<string, MenuList> = {
   文件: ['new', 'open', ...(window.desktop ? ['recent' as const] : []), '-', 'save', 'saveAs', '-', 'close'],
   编辑: ['undo', 'redo', '-', 'find', '-', 'bold', 'italic', 'strike', 'bullet', 'ordered', 'task', 'quote'],
   插入: ['link', 'image', 'table', 'code', 'math', '-', ...blocks],
-  视图: ['edit', 'split', 'read', '-', 'toggleSidebar', 'sync', '-', 'settings'],
+  视图: ['edit', 'split', 'read', '-', 'fullscreen', 'toggleSidebar', 'minimap', 'sync', '-', 'larger', 'smaller', 'resetZoom', '-', 'settings'],
   帮助: ['help', 'example', ...(window.desktop ? ['defaults' as const] : [])],
 }
 

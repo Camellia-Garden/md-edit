@@ -155,7 +155,9 @@ function registerBridge() {
   })
   handle('defaultApps', () => shell.openExternal('ms-settings:defaultapps'))
   handle('maximized', () => win.isMaximized())
+  handle('fullscreen', () => win.isFullScreen())
   handle('win', action => {
+    if (action === 'fullscreen') win.setFullScreen(!win.isFullScreen())
     if (action === 'minimize') win.minimize()
     if (action === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize()
     if (action === 'close') win.close()
@@ -179,7 +181,7 @@ function createWindow() {
   win = new BrowserWindow({
     title: '汐笺', icon: path.join(__dirname, '../build/icon.ico'),
     width: Math.min(width, 1440), height: Math.min(height, 920), minWidth: 930, minHeight: 610,
-    frame: false, show: false, backgroundColor: '#e7f4ff',
+    frame: false, show: false, fullscreen: true, backgroundColor: '#e7f4ff',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true,
       nodeIntegration: false, webSecurity: true, webviewTag: false, navigateOnDragDrop: false,
@@ -193,10 +195,16 @@ function createWindow() {
   })
   contents.on('will-attach-webview', event => event.preventDefault())
   contents.on('before-input-event', (event, input) => {
+    if (input.key === 'F11') {
+      event.preventDefault()
+      if (input.type === 'keyDown' && !input.isAutoRepeat) win.setFullScreen(!win.isFullScreen())
+    }
     if (input.key === 'F5' || ((input.control || input.meta) && input.key.toLowerCase() === 'r')) event.preventDefault()
   })
   win.on('maximize', () => contents.send('maximized', true))
   win.on('unmaximize', () => contents.send('maximized', false))
+  win.on('enter-full-screen', () => contents.send('fullscreen', true))
+  win.on('leave-full-screen', () => contents.send('fullscreen', false))
   win.on('close', event => {
     if (!dirty || contents.isCrashed()) return
     event.preventDefault()

@@ -23,12 +23,13 @@ declare global {
     readImage(path: string, src: string): Promise<string | null>
     openExternal(url: string): Promise<void>
     defaultApps(): Promise<void>
-    win(action: 'minimize' | 'maximize' | 'close'): Promise<void>
+    win(action: 'minimize' | 'maximize' | 'fullscreen' | 'close'): Promise<void>
     confirmClose(name: string): Promise<'save' | 'discard' | 'cancel'>
     setDirty(dirty: boolean): Promise<void>
     finishClose(): Promise<void>
     onFiles(callback: (files: DesktopFile[]) => void): () => void
     onMaximize(callback: (maximized: boolean) => void): () => void
+    onFullscreen(callback: (fullscreen: boolean) => void): () => void
     onClose(callback: () => void): () => void
   }
 

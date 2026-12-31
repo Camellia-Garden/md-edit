@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { EditorView } from '@codemirror/view'
 import {
   BookOpen, Check, ChevronRight, ChevronsUpDown, CodeXml, Copy, FileText, Files, FolderOpen,
-  History, Link2, Link2Off, Minus, PanelLeft, PencilLine, Plus, Save, Search, Settings2, Square, X, Wallpaper,
+  History, Link2, Link2Off, Minus, PanelLeft, PencilLine, Plus, Save, Search, Settings2, Square, X, Wallpaper, Maximize, Minimize,
 } from 'lucide-react'
 import { applyAction, applyBlock, createEditor, getBlock, jumpToLine, toggleTask, type BlockInput, type BlockKind } from './editor'
 import { Preview, getHeadings } from './preview'
@@ -10,6 +10,7 @@ import { IconButton, MainMenu, OutlineTitle, Toolbar, type Run } from './control
 import { BlockPanel, Help, initialBlock, Recent, Settings } from './Panels'
 import { useDocuments, type Tab } from './documents'
 import { usePreferences } from './preferences'
+import { Minimap } from './Minimap'
 
 const desktop = window.desktop
 type Panel = 'help' | 'settings' | 'recent' | {
@@ -41,7 +42,7 @@ function Editor({ tab, visible, views, change, scroll, notify }: {
     view.requestMeasure()
     if (!document.querySelector('dialog[open]')) view.focus()
   }, [visible, tab.id, views])
-  return <div className="editor-host" hidden={!visible} ref={host} />
+  return <div className="editor-host" id={'source-' + tab.id} hidden={!visible} ref={host} />
 }
 
 function App() {
@@ -53,13 +54,15 @@ function App() {
     timer.current = window.setTimeout(() => setMessage(''), 2900)
   }, [])
   const prefsState = usePreferences(notify)
-  const { prefs, patch } = prefsState
+  const { prefs, patch, zoomBy } = prefsState
+  const size = prefs.font * prefs.zoom / 100
   const [panel, setPanel] = useState<Panel>(null)
   const docs = useDocuments(notify, !!panel && typeof panel === 'object')
   const { current, change, tabs } = docs
   const { mode } = prefs
   const [outline, setOutline] = useState(true)
   const [maximized, setMaximized] = useState(false)
+  const [fullscreen, setFullscreen] = useState(false)
   const views = useRef(new Map<number, EditorView>()).current
   const preview = useRef<HTMLDivElement>(null)
   const panes = useRef<HTMLDivElement>(null)
@@ -76,6 +79,27 @@ function App() {
     return { words, lines: current.text.split('\n').length }
   }, [current.text])
   useEffect(() => desktop?.onMaximize(setMaximized), [])
+  useEffect(() => {
+    if (desktop) return desktop.onFullscreen(setFullscreen)
+    const change = () => setFullscreen(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', change)
+    return () => document.removeEventListener('fullscreenchange', change)
+  }, [])
+  // Keep zoom local to the document. Browser zoom would also resize every toolbar.
+  useEffect(() => {
+    function wheel(e: WheelEvent) {
+      if (!(e.ctrlKey || e.metaKey) || !e.deltaY) return
+      e.preventDefault()
+      if (document.querySelector('dialog[open]')) return
+      zoomBy(e.deltaY < 0 ? 10 : -10)
+    }
+    window.addEventListener('wheel', wheel, { passive: false, capture: true })
+    return () => window.removeEventListener('wheel', wheel, true)
+  }, [zoomBy])
+  useLayoutEffect(() => {
+    const view = views.get(current.id)
+    if (view && mode !== 'read') view.requestMeasure()
+  }, [views, current.id, size, mode])
   useEffect(() => { document.title = (dirty ? '● ' : '') + current.name + ' - 汐笺' }, [current.name, dirty])
   useLayoutEffect(() => {
     setSeen(1)
@@ -135,6 +159,15 @@ function App() {
       case 'defaults': void desktop?.defaultApps().catch(notifyError); break
       case 'toggleSidebar': patch({ sidebar: !prefs.sidebar }); break
       case 'sync': patch({ sync: !prefs.sync }); break
+      case 'minimap': patch({ minimap: !prefs.minimap }); break
+      case 'larger': zoomBy(10); break
+      case 'smaller': zoomBy(-10); break
+      case 'resetZoom': zoomBy(0); break
+      case 'fullscreen':
+        if (desktop) void desktop.win('fullscreen')
+        else if (document.fullscreenElement) void document.exitFullscreen().catch(notifyError)
+        else void document.documentElement.requestFullscreen().catch(notifyError)
+        break
       case 'edit': case 'split': case 'read': patch({ mode: id }); break
       case 'editBlock': block(); break
       case 'block': block('code'); break
@@ -152,6 +185,18 @@ function App() {
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (e.isComposing || e.altKey || panel) return
+      if (e.key === 'F11' || (e.key === 'Escape' && fullscreen
+        && !document.querySelector('[role=menu], .cm-panel, .cm-tooltip-autocomplete'))) {
+        e.preventDefault()
+        if (!e.repeat) run('fullscreen')
+        return
+      }
+      if ((e.ctrlKey || e.metaKey) && ['=', '+', '-', '0'].includes(e.key)) {
+        e.preventDefault()
+        e.stopPropagation()
+        zoomBy(e.key === '0' ? 0 : e.key === '-' ? -10 : 10)
+        return
+      }
       const map: Record<string, Parameters<Run>[0]> = {
         n: 'new', o: 'open', s: 'save', '+s': 'saveAs', w: 'close', ',': 'settings', '\\': 'toggleSidebar',
         '1': 'edit', '2': 'split', '3': 'read', 'enter': 'editBlock', '+k': 'block', f: 'find', h: 'find',
@@ -194,7 +239,7 @@ function App() {
   }, [current.id, views])
   const wallpaper = prefs.wallpaper === 'none' ? '' : prefs.wallpaper === 'custom' && prefsState.url ? prefsState.url : './coast.png'
   const style = {
-    '--sheet': prefs.opacity / 100, '--size': prefs.font + 'px', '--split': prefs.split + '%',
+    '--sheet': prefs.opacity / 100, '--size': size + 'px', '--split': prefs.split + '%',
   } as CSSProperties
   const closePanel = () => setPanel(null)
 
@@ -203,14 +248,15 @@ function App() {
     {wallpaper && <div className="wall" style={{ backgroundImage: 'url("' + wallpaper + '")' }} />}
     <header className="titlebar">
       <div className="brand"><img src="./quill.svg" alt="" /><strong>汐笺</strong></div>
-      <MainMenu run={run} checked={[mode, prefs.sync ? 'sync' : '']} />
+      <MainMenu run={run} checked={[mode, prefs.sync ? 'sync' : '', fullscreen ? 'fullscreen' : '', prefs.minimap ? 'minimap' : '']} />
       <div className="filename" title={current.path || current.name}>{dirty && <em />}{current.name}</div>
       <div className="win-actions">
         <button className="save primary" disabled={docs.busy} title="保存  Ctrl+S" onClick={() => run('save')}><Save size={16} />{docs.busy ? '保存中' : '保存'}</button>
         <IconButton icon={Settings2} label="偏好设置" onClick={() => run('settings')} size={19} />
+        <IconButton icon={fullscreen ? Minimize : Maximize} label={fullscreen ? '退出全屏  F11' : '进入全屏  F11'} onClick={() => run('fullscreen')} size={17} />
         {desktop && <div className="window-buttons">
           <IconButton icon={Minus} label="最小化" onClick={() => void desktop.win('minimize')} size={16} />
-          <IconButton icon={maximized ? Copy : Square} label={maximized ? '还原窗口' : '最大化'} onClick={() => void desktop.win('maximize')} size={14} />
+          {!fullscreen && <IconButton icon={maximized ? Copy : Square} label={maximized ? '还原窗口' : '最大化'} onClick={() => void desktop.win('maximize')} size={14} />}
           <IconButton icon={X} label="关闭窗口" className="window-close" onClick={() => void desktop.win('close')} />
         </div>}
       </div>
@@ -248,8 +294,11 @@ function App() {
               <button className="edit-block" title="编辑当前块  Ctrl+Enter" onClick={() => run('editBlock')}><PencilLine size={15} />编辑当前块</button>
               <IconButton icon={Search} label="查找和替换" onClick={() => run('find')} size={16} />
             </div>
-            {tabs.map(tab => <Editor key={tab.id} tab={tab} change={change} views={views}
-              visible={tab.id === current.id && mode !== 'read'} scroll={() => tab.id === current.id && sync('source')} notify={notify}/>)}
+            <div className="pane-body">
+              {tabs.map(tab => <Editor key={tab.id} tab={tab} change={change} views={views}
+                visible={tab.id === current.id && mode !== 'read'} scroll={() => tab.id === current.id && sync('source')} notify={notify}/>)}
+              {prefs.minimap && mode !== 'read' && <Minimap views={views} id={current.id} text={current.text} size={size} />}
+            </div>
           </section>
           {mode === 'split' && <div className="sash" title="拖动调整分栏，双击复位" role="separator" aria-label="调整分栏" aria-orientation="vertical"
             onPointerDown={drag} onDoubleClick={() => patch({ split: 48 })} />}
@@ -259,10 +308,13 @@ function App() {
                 title={prefs.sync ? '关闭同步滚动' : '开启同步滚动'} onClick={() => run('sync')}>
                 {prefs.sync ? <Link2 size={16} /> : <Link2Off size={16} />}同步滚动</button>}
             </div>
-            <div id="preview" ref={preview} onScroll={() => sync('preview')}>
-              {mode !== 'edit' && <Preview text={current.text} key={current.id} allowInteractive={prefs.interactive}
-                onTask={onTask} onLink={link} resolveImage={readImage} onEditBlock={onEditBlock} />}
-              {!current.text && <p className="blank-preview">在编辑区写下第一行，预览会显示在这里。</p>}
+            <div className="pane-body">
+              <div id="preview" ref={preview} onScroll={() => sync('preview')}>
+                {mode !== 'edit' && <Preview text={current.text} key={current.id} allowInteractive={prefs.interactive}
+                  onTask={onTask} onLink={link} resolveImage={readImage} onEditBlock={onEditBlock} />}
+                {!current.text && <p className="blank-preview">在编辑区写下第一行，预览会显示在这里。</p>}
+              </div>
+              {prefs.minimap && mode === 'read' && <Minimap views={views} id={current.id} text={current.text} size={size} preview={preview} />}
             </div>
           </section>
         </div>
@@ -272,6 +324,7 @@ function App() {
       <span className="save-state">{dirty ? <em /> : <Check size={15} />}{dirty ? '有未保存的更改' : current.demo ? '示例文档' : current.path ? '已保存' : '本地文档'}</span>
       <span>{stats.words} 字</span><span>{stats.lines} 行</span>
       <span className="cursor">第 {current.line} 行，第 {current.col} 列</span>
+      <button className="zoom-status" title="Ctrl + 滚轮缩放正文，点击恢复 100%" onClick={() => zoomBy(0)}><Search size={13} />{prefs.zoom}%</button>
       <i /><span>UTF-8{current.bom ? ' BOM' : ''}</span><span>{current.eol}</span><i /><span><ChevronsUpDown size={13} />Markdown</span>
     </footer>
     {message && <div className="toast" role="status">{message}</div>}

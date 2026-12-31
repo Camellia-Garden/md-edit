@@ -32,6 +32,11 @@ if (process.isMainFrame) {
       void ipcRenderer.invoke('maximized').then(callback)
       return unsubscribe
     },
+    onFullscreen(callback) {
+      const unsubscribe = subscribe('fullscreen', callback)
+      void ipcRenderer.invoke('fullscreen').then(callback)
+      return unsubscribe
+    },
     onClose: callback => subscribe('close-requested', callback),
   })
 

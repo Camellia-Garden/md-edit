@@ -134,7 +134,21 @@ main { display: flex; flex: 1; min-height: 0; --gap: 13px; padding: var(--gap); 
 .pane-title b { font-weight: 600; margin-right: auto; letter-spacing: .03em; }
 .pane-title button:not(.icon) { font-size: 12px; gap: 5px; padding: 6px; }
 .pane-title .sync.enabled { color: #1769aa; }
-.editor-host, #preview { min-height: 0; flex: 1; font-size: var(--size); }
+.pane-body { display: flex; flex: 1; min-height: 0; min-width: 0; container-type: inline-size; }
+.editor-host, #preview { min-height: 0; min-width: 0; flex: 1; font-size: var(--size); }
+.minimap { flex: 0 0 clamp(46px, 10cqw, 126px); display: flex; flex-direction: column; border-left: 1px solid #648ab52e; background: #eff7ff55; }
+.map-track { position: relative; flex: 1; min-height: 0; cursor: pointer; touch-action: none; overflow: hidden; }
+.map-track canvas { position: absolute; inset: 0 0 auto; width: 100%; }
+.map-window { position: absolute; inset: 0 0 auto; border: 1px solid #367ec48c; background: #4894df30; border-radius: 3px; cursor: grab; }
+.map-track:hover .map-window, .map-track:active .map-window { background: #4098ee4d; border-color: #2f87d5; }
+.map-track:active { cursor: grabbing; }
+.map-track:focus-visible { outline-offset: -2px; }
+.minimap output { text-align: center; color: #315f8b; background: #f2f9ff94; font: 12px/26px Consolas, monospace; }
+.zoom-status { padding: 3px 7px; gap: 5px; font-variant-numeric: tabular-nums; }
+@container (width < 335px) {
+  .minimap { flex-basis: 34px; }
+  .minimap output { font-size: 10px; }
+}
 .editor-host { overflow: hidden; --editor-padding-bottom: 80px; }
 #preview { overflow: auto; padding: 22px clamp(22px, 2.2vw, 44px) 80px; }
 #preview .markdown-body { max-width: 920px; margin-inline: auto; text-shadow: 0 1px 3px #ffffffa6; }
@@ -146,7 +160,6 @@ main { display: flex; flex: 1; min-height: 0; --gap: 13px; padding: var(--gap); 
 #preview .markdown-body .md-done { text-decoration: line-through; text-decoration-color: #567e9c8c; }
 #preview .markdown-body blockquote { background: linear-gradient(90deg, #d4eaffb8, #e8f6ff7d); }
 .blank-preview { color: #526d85; }
-.panes.edit .editor-host { width: 100%; max-width: 1080px; margin-inline: auto; }
 .status { flex: 0 0 31px; padding: 0 21px; gap: 18px; color: #3f5a77; background: #f0f8ffe8; backdrop-filter: blur(12px); border-top: 1px solid #fff9; font-size: 12px; }
 .status span { gap: 6px; }
 .status .save-state svg { color: #087c76; }
