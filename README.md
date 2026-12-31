@@ -20,13 +20,13 @@
 
 ## 如何开始
 
-**Windows x64** · 首次运行需要联网，日常读写本地文档可以离线进行。
+**[下载汐笺 v1.3.2 · Windows x64 安装包](https://github.com/Camellia-Garden/md-edit/releases/download/v1.3.2/Shiojian-Setup-1.3.2-x64.exe)**　[版本说明与校验值](https://github.com/Camellia-Garden/md-edit/releases/tag/v1.3.2)
 
-1. **准备环境**　安装 [Node.js 24](https://nodejs.org/zh-cn/download)，已有该版本可以跳过。
-2. **下载并启动**　[下载汐笺源码 ZIP](https://github.com/Camellia-Garden/md-edit/archive/refs/heads/main.zip)，解压后双击文件夹里的 **`启动汐笺.bat`**。首次启动需要联网下载依赖并构建，等窗口打开即可。
-3. **打开第一份文档**　先读随附的[《写给夏天的信》](src/sample.md)，或把自己的 `.md` 文件拖进窗口。想从空白页开始，按 <kbd>Ctrl</kbd> + <kbd>N</kbd>。
+1. **安装**　运行 `Shiojian-Setup-1.3.2-x64.exe`，按向导完成安装。无需安装 Node.js，日常读写本地文档可以离线进行。
+2. **打开第一份文档**　先读随附的[《写给夏天的信》](src/sample.md)，或把自己的 `.md` 文件拖进窗口。双击想改的那一行就能编辑。想从空白页开始，按 <kbd>Ctrl</kbd> + <kbd>N</kbd>。
+3. **设为默认应用（可选）**　从「偏好设置 → 设置默认打开方式」进入 Windows 设置，搜索 `.md`，选择汐笺。以后双击 Markdown 文件就能打开。
 
-> **已经拿到 Windows 安装包？** 直接运行 `Shiojian-Setup-版本号-x64.exe`，无需安装 Node.js。安装后，在「偏好设置 → 设置默认打开方式」中搜索 `.md`，选择汐笺。以后双击 Markdown 文件就能打开。
+> 本版安装包未签名，Windows 可能会显示「未知发布者」。可在[版本说明](https://github.com/Camellia-Garden/md-edit/releases/tag/v1.3.2)中核对 SHA-256。想从源码启动，请看[开发与打包](#开发与打包)。
 
 ## 阅读与写作
 
@@ -165,7 +165,7 @@
 
 ## 开发与打包
 
-推荐使用 Windows x64、Node.js 24 和 npm 11。在仓库根目录执行以下命令即可从源码启动桌面版。
+推荐使用 Windows x64、[Node.js 24](https://nodejs.org/zh-cn/download) 和 npm 11。[下载源码 ZIP](https://github.com/Camellia-Garden/md-edit/archive/refs/heads/main.zip) 并解压后，双击 `启动汐笺.bat`，首次启动会联网下载依赖并构建。也可以在仓库根目录执行以下命令启动桌面版。
 
 ```powershell
 npm ci
@@ -184,7 +184,7 @@ npm start
 | `npm run pack` | 生成免安装目录，移动时请保留整个 `release/win-unpacked/` |
 | `npm run dist` | 在 `release/` 下生成 Windows x64 安装程序 |
 
-仓库提供源码和打包配置，构建产物保留在本地。若已生成免安装版，`启动汐笺.bat` 会优先打开它。修改源码后请用 `npm start` 重新构建并启动。未配置签名证书时，安装程序没有数字签名。
+若已生成免安装版，`启动汐笺.bat` 会优先打开它。修改源码后请用 `npm start` 重新构建并启动。未配置签名证书时，安装程序没有数字签名。
 
 ---
 
