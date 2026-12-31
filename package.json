@@ -1,0 +1,89 @@
+{
+  "name": "shiojian",
+  "version": "1.0.0",
+  "description": "汐笺 · 支持实时预览和交互块的 Markdown 桌面编辑器",
+  "author": "Camellia-Garden",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "start": "npm run build && electron .",
+    "desktop": "electron .",
+    "test": "tsx --test tests/*.test.*",
+    "test:app": "node scripts/smoke.mjs",
+    "pack": "npm run build && electron-builder --win --x64 --dir",
+    "dist": "npm run build && electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "com.camellia.shiojian",
+    "productName": "汐笺",
+    "executableName": "Shiojian",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/*.cjs",
+      "build/icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis"
+      ],
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "汐笺",
+      "artifactName": "Shiojian-Setup-${version}-${arch}.${ext}",
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
+      "language": "2052",
+      "include": "build/installer.nsh"
+    }
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/language-data": "^6.5.2",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@lezer/highlight": "^1.2.5",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/katex": "^0.16.8",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "dompurify": "^3.5.2",
+    "electron": "45.5.0",
+    "electron-builder": "^26.18.0",
+    "highlight.js": "^11.13.0",
+    "jsdom": "^31.3.0",
+    "katex": "^0.19.6",
+    "lucide-react": "^0.577.0",
+    "markdown-it": "^15.3.0",
+    "mermaid": "^11.17.2",
+    "playwright-core": "^1.66.1",
+    "png-to-ico": "^3.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.18",
+    "typescript": "5.9",
+    "vite": "^7.3.8"
+  }
+}

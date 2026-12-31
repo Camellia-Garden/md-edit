@@ -1,0 +1,294 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import type { EditorView } from '@codemirror/view'
+import {
+  BookOpen, Check, ChevronRight, ChevronsUpDown, CodeXml, Copy, FileText, Files, FolderOpen,
+  History, Link2, Link2Off, Minus, PanelLeft, PencilLine, Plus, Save, Search, Settings2, Square, X, Wallpaper,
+} from 'lucide-react'
+import { applyAction, applyBlock, createEditor, getBlock, jumpToLine, toggleTask, type BlockInput, type BlockKind } from './editor'
+import { Preview, getHeadings } from './preview'
+import { IconButton, MainMenu, OutlineTitle, Toolbar, type Run } from './controls'
+import { BlockPanel, Help, initialBlock, Recent, Settings } from './Panels'
+import { useDocuments, type Tab } from './documents'
+import { usePreferences } from './preferences'
+
+const desktop = window.desktop
+type Panel = 'help' | 'settings' | 'recent' | {
+  id: number
+  input: BlockInput
+  range?: { from: number; to: number }
+} | null
+
+function Editor({ tab, visible, views, change, scroll, notify }: {
+  tab: Tab; visible: boolean; views: Map<number, EditorView>; change: (id: number, fields: Partial<Tab>) => void
+  scroll: () => void; notify: (message: string) => void
+}) {
+  const host = useRef<HTMLDivElement>(null)
+  const onScroll = useRef(scroll)
+  onScroll.current = scroll
+  useLayoutEffect(() => {
+    const id = tab.id
+    const view = createEditor(host.current!, tab.text, {
+      onChange: text => change(id, { text }),
+      onCursor: (line, col) => change(id, { line, col }),
+      onScroll: () => onScroll.current(), onMessage: notify,
+    })
+    views.set(id, view)
+    return () => { views.delete(id); view.destroy() }
+  }, [tab.id, views, change, notify])
+  useLayoutEffect(() => {
+    const view = views.get(tab.id)
+    if (!visible || !view) return
+    view.requestMeasure()
+    if (!document.querySelector('dialog[open]')) view.focus()
+  }, [visible, tab.id, views])
+  return <div className="editor-host" hidden={!visible} ref={host} />
+}
+
+function App() {
+  const [message, setMessage] = useState('')
+  const timer = useRef(0)
+  const notify = useCallback((text: string) => {
+    clearTimeout(timer.current)
+    setMessage(text)
+    timer.current = window.setTimeout(() => setMessage(''), 2900)
+  }, [])
+  const prefsState = usePreferences(notify)
+  const { prefs, patch } = prefsState
+  const [panel, setPanel] = useState<Panel>(null)
+  const docs = useDocuments(notify, !!panel && typeof panel === 'object')
+  const { current, change, tabs } = docs
+  const { mode } = prefs
+  const [outline, setOutline] = useState(true)
+  const [maximized, setMaximized] = useState(false)
+  const views = useRef(new Map<number, EditorView>()).current
+  const preview = useRef<HTMLDivElement>(null)
+  const panes = useRef<HTMLDivElement>(null)
+  const suppress = useRef<{ source: string; until: number }>({ source: '', until: 0 })
+  const activeView = () => views.get(current.id)!
+  const headings = useMemo(() => getHeadings(current.text), [current.text])
+  const [seen, setSeen] = useState(1)
+  const activeHeading = headings.findLast(h => h.line <= (mode === 'read' ? seen : current.line)) || headings[0]
+  const heading = headings.find(h => h.line === current.line)?.level || 0
+  const dirty = current.text !== current.saved
+  const stats = useMemo(() => {
+    const body = current.text.replace(/data:image\/[^;,\s]+;base64,[A-Za-z0-9+/=]+/g, '')
+    const words = body.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{Script=Latin}\d]+/gu)?.length || 0
+    return { words, lines: current.text.split('\n').length }
+  }, [current.text])
+  useEffect(() => desktop?.onMaximize(setMaximized), [])
+  useEffect(() => { document.title = (dirty ? '● ' : '') + current.name + ' - 汐笺' }, [current.name, dirty])
+  useLayoutEffect(() => {
+    setSeen(1)
+    if (preview.current) preview.current.scrollTop = 0
+    if (prefs.sync && mode === 'split') {
+      const frame = requestAnimationFrame(() => sync('source'))
+      return () => cancelAnimationFrame(frame)
+    }
+  }, [current.id, mode, prefs.sync])
+  const notifyError = (error: unknown) => notify(error instanceof Error ? error.message : String(error))
+  function sync(source: 'source' | 'preview') {
+    const page = preview.current
+    const view = activeView()
+    if (!page || !view) return
+    if (mode === 'read' && source === 'preview') {
+      const top = page.getBoundingClientRect().top + 56
+      const anchors = Array.from(page.querySelectorAll<HTMLElement>('[data-anchor]'))
+      const near = anchors.findLast(el => el.getBoundingClientRect().top <= top)
+      setSeen(Number(near?.dataset.line || 1))
+    }
+    if (mode !== 'split' || !prefs.sync) return
+    const now = performance.now()
+    if (suppress.current.source !== source && now < suppress.current.until) return
+    const edit = view.scrollDOM
+    const from = source === 'source' ? edit : page
+    const to = source === 'source' ? page : edit
+    const height = from.scrollHeight - from.clientHeight
+    const fraction = height > 1 ? from.scrollTop / height : 0
+    suppress.current = { source, until: now + 80 }
+    to.scrollTop = fraction * (to.scrollHeight - to.clientHeight)
+  }
+  function go(line: number) {
+    suppress.current = { source: 'jump', until: performance.now() + 160 }
+    if (mode !== 'read') jumpToLine(activeView(), line)
+    if (mode !== 'edit') {
+      preview.current?.querySelector('[data-anchor][data-line="' + line + '"]')?.scrollIntoView({ block: 'start' })
+      setSeen(line)
+    }
+  }
+  function block(kind?: BlockKind, line?: number) {
+    const view = activeView()
+    if (!view) return
+    const match = !kind && getBlock(view, line)
+    if (match) return setPanel({ id: current.id, input: match, range: { from: match.from, to: match.to } })
+    if (!kind) return notify('请将光标放到代码、公式、图表或交互块中')
+    const selection = view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to)
+    setPanel({ id: current.id, input: initialBlock(kind, selection) })
+  }
+  const run: Run = id => {
+    switch (id) {
+      case 'new': docs.add(); if (mode === 'read') patch({ mode: 'split' }); break
+      case 'open': void docs.open().catch(notifyError); break
+      case 'save': case 'saveAs': void docs.save(current, id === 'saveAs'); break
+      case 'close': void docs.close(current); break
+      case 'example': docs.add(true); break
+      case 'settings': case 'help': case 'recent': setPanel(id); break
+      case 'defaults': void desktop?.defaultApps().catch(notifyError); break
+      case 'toggleSidebar': patch({ sidebar: !prefs.sidebar }); break
+      case 'sync': patch({ sync: !prefs.sync }); break
+      case 'edit': case 'split': case 'read': patch({ mode: id }); break
+      case 'editBlock': block(); break
+      case 'block': block('code'); break
+      case 'math-block': case 'svg': case 'mermaid': case 'interactive-html': block(id); break
+      default: {
+        const view = activeView()
+        if (!view) break
+        if (mode === 'read') {
+          patch({ mode: 'split' })
+          requestAnimationFrame(() => applyAction(view, id))
+        } else applyAction(view, id)
+      }
+    }
+  }
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (e.isComposing || e.altKey || panel) return
+      const map: Record<string, Parameters<Run>[0]> = {
+        n: 'new', o: 'open', s: 'save', '+s': 'saveAs', w: 'close', ',': 'settings', '\\': 'toggleSidebar',
+        '1': 'edit', '2': 'split', '3': 'read', 'enter': 'editBlock', '+k': 'block', f: 'find', h: 'find',
+      }
+      const id = e.key === 'F1' ? 'help' : (e.ctrlKey || e.metaKey) && map[(e.shiftKey ? '+' : '') + e.key.toLowerCase()]
+      if (!id) return
+      e.preventDefault()
+      e.stopPropagation()
+      run(id)
+    }
+    window.addEventListener('keydown', keys, true)
+    return () => window.removeEventListener('keydown', keys, true)
+  })
+  function drag(e: PointerEvent) {
+    const node = e.currentTarget
+    node.setPointerCapture(e.pointerId)
+    const split = panes.current!.getBoundingClientRect()
+    const move = (event: Event) => {
+      const ratio = ((event as globalThis.PointerEvent).clientX - split.left) / split.width
+      patch({ split: Math.max(27, Math.min(73, ratio * 100)) })
+    }
+    node.addEventListener('pointermove', move)
+    node.addEventListener('lostpointercapture', () => node.removeEventListener('pointermove', move), { once: true })
+  }
+  const readImage = useCallback(async (src: string) =>
+    current.path && desktop ? desktop.readImage(current.path, src) : null, [current.path])
+  const link = useCallback((href: string) => {
+    if (!/^https?:\/\//i.test(href)) return notify('仅支持网页链接和本文目录锚点')
+    if (desktop) void desktop.openExternal(href).catch(() => notify('无法打开链接'))
+    else window.open(href, '_blank', 'noopener,noreferrer')
+  }, [notify])
+  const onTask = useCallback((line: number, checked: boolean) => {
+    const view = views.get(current.id)
+    if (view) toggleTask(view, line, checked)
+  }, [current.id, views])
+  const onEditBlock = useCallback((line: number) => {
+    const view = views.get(current.id)
+    const match = view && getBlock(view, line)
+    if (match) setPanel({ id: current.id, input: match, range: { from: match.from, to: match.to } })
+  }, [current.id, views])
+  const wallpaper = prefs.wallpaper === 'none' ? '' : prefs.wallpaper === 'custom' && prefsState.url ? prefsState.url : './coast.png'
+  const style = {
+    '--sheet': prefs.opacity / 100, '--size': prefs.font + 'px', '--split': prefs.split + '%',
+  } as CSSProperties
+  const closePanel = () => setPanel(null)
+
+  return <div className="app" style={style} data-side={prefs.left ? 'left' : 'right'}
+    data-portrait={!prefs.left && prefs.sidebar && !!wallpaper} data-coast={prefs.wallpaper === 'coast'}>
+    {wallpaper && <div className="wall" style={{ backgroundImage: 'url("' + wallpaper + '")' }} />}
+    <header className="titlebar">
+      <div className="brand"><img src="./quill.svg" alt="" /><strong>汐笺</strong></div>
+      <MainMenu run={run} checked={[mode, prefs.sync ? 'sync' : '']} />
+      <div className="filename" title={current.path || current.name}>{dirty && <em />}{current.name}</div>
+      <div className="win-actions">
+        <button className="save primary" disabled={docs.busy} title="保存  Ctrl+S" onClick={() => run('save')}><Save size={16} />{docs.busy ? '保存中' : '保存'}</button>
+        <IconButton icon={Settings2} label="偏好设置" onClick={() => run('settings')} size={19} />
+        {desktop && <div className="window-buttons">
+          <IconButton icon={Minus} label="最小化" onClick={() => void desktop.win('minimize')} size={16} />
+          <IconButton icon={maximized ? Copy : Square} label={maximized ? '还原窗口' : '最大化'} onClick={() => void desktop.win('maximize')} size={14} />
+          <IconButton icon={X} label="关闭窗口" className="window-close" onClick={() => void desktop.win('close')} />
+        </div>}
+      </div>
+    </header>
+    <main>
+      {prefs.sidebar && <aside className="sidebar glass">
+        <div className="side-top"><Files size={17} /><b>文档</b>
+          <IconButton icon={FolderOpen} label="打开文件" onClick={() => run('open')} />
+          <IconButton icon={Plus} label="新建文档" onClick={() => run('new')} size={19} />
+          <IconButton icon={PanelLeft} label="收起侧栏" onClick={() => run('toggleSidebar')} size={16} />
+        </div>
+        <div className="documents">{tabs.map(t =>
+          <div key={t.id} className={'doc-row' + (t.id === current.id ? ' selected' : '')}>
+            <button onClick={() => docs.select(t.id)} title={t.path || t.name}><FileText size={16} /><span>{t.name}</span></button>
+            <button className={'close-doc' + (t.text !== t.saved ? ' dirty' : '')} title="关闭文档" aria-label={'关闭 ' + t.name} onClick={() => void docs.close(t)}><X size={14} /></button>
+          </div>)}</div>
+        <hr />
+        <OutlineTitle open={outline} toggle={() => setOutline(!outline)} count={headings.length} />
+        {outline && <div className="toc">
+          {headings.length ? headings.map(h =>
+            <button className={activeHeading === h ? 'current' : ''} onClick={() => go(h.line)} key={h.line} title={h.text}
+              style={{ paddingLeft: 13 + (h.level - 1) * 15 }}><i /><span>{h.text || '无标题'}</span></button>
+          ) : <p>设置标题后，目录会自动出现在这里。</p>}
+        </div>}
+        <div className="side-foot">
+          {desktop && <button onClick={() => run('recent')}><History size={16} />最近打开<ChevronRight size={15}/></button>}
+          <button onClick={() => run('settings')}><Wallpaper size={16} />壁纸与外观<ChevronRight size={15} /></button>
+        </div>
+      </aside>}
+      <div className="work">
+        <Toolbar run={run} mode={mode} heading={heading} sidebar={prefs.sidebar} />
+        <div className={'panes ' + mode} ref={panes}>
+          <section className="pane glass source" hidden={mode === 'read'}>
+            <div className="pane-title"><CodeXml size={18} /><b>Markdown</b>
+              <button className="edit-block" title="编辑当前块  Ctrl+Enter" onClick={() => run('editBlock')}><PencilLine size={15} />编辑当前块</button>
+              <IconButton icon={Search} label="查找和替换" onClick={() => run('find')} size={16} />
+            </div>
+            {tabs.map(tab => <Editor key={tab.id} tab={tab} change={change} views={views}
+              visible={tab.id === current.id && mode !== 'read'} scroll={() => tab.id === current.id && sync('source')} notify={notify}/>)}
+          </section>
+          {mode === 'split' && <div className="sash" title="拖动调整分栏，双击复位" role="separator" aria-label="调整分栏" aria-orientation="vertical"
+            onPointerDown={drag} onDoubleClick={() => patch({ split: 48 })} />}
+          <section className="pane glass result" hidden={mode === 'edit'}>
+            <div className="pane-title"><BookOpen size={18} /><b>实时预览</b>
+              {mode === 'split' && <button className={'sync' + (prefs.sync ? ' enabled' : '')} aria-pressed={prefs.sync}
+                title={prefs.sync ? '关闭同步滚动' : '开启同步滚动'} onClick={() => run('sync')}>
+                {prefs.sync ? <Link2 size={16} /> : <Link2Off size={16} />}同步滚动</button>}
+            </div>
+            <div id="preview" ref={preview} onScroll={() => sync('preview')}>
+              {mode !== 'edit' && <Preview text={current.text} key={current.id} allowInteractive={prefs.interactive}
+                onTask={onTask} onLink={link} resolveImage={readImage} onEditBlock={onEditBlock} />}
+              {!current.text && <p className="blank-preview">在编辑区写下第一行，预览会显示在这里。</p>}
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer className="status">
+      <span className="save-state">{dirty ? <em /> : <Check size={15} />}{dirty ? '有未保存的更改' : current.demo ? '示例文档' : current.path ? '已保存' : '本地文档'}</span>
+      <span>{stats.words} 字</span><span>{stats.lines} 行</span>
+      <span className="cursor">第 {current.line} 行，第 {current.col} 列</span>
+      <i /><span>UTF-8{current.bom ? ' BOM' : ''}</span><span>{current.eol}</span><i /><span><ChevronsUpDown size={13} />Markdown</span>
+    </footer>
+    {message && <div className="toast" role="status">{message}</div>}
+    {panel === 'settings' && <Settings preferences={prefsState} close={closePanel} />}
+    {panel === 'recent' && <Recent files={docs.recents} open={p => void docs.open(p)} clear={docs.clearRecent} close={closePanel} />}
+    {panel === 'help' && <Help close={closePanel} />}
+    {panel && typeof panel === 'object' && <BlockPanel initial={panel.input} editing={!!panel.range} allowed={prefs.interactive}
+      close={closePanel} apply={input => {
+        const view = views.get(panel.id)
+        if (view) {
+          docs.select(panel.id)
+          applyBlock(view, input, panel.range)
+          if (mode === 'read' && !panel.range) patch({ mode: 'split' })
+        }
+        closePanel()
+      }} />}
+  </div>
+}
+
+export default App

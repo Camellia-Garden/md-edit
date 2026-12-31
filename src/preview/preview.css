@@ -1,0 +1,139 @@
+.markdown-body {
+  --md-mono: 'Cascadia Code', Consolas, 'Microsoft YaHei UI', monospace;
+  color: var(--ink);
+  font-size: inherit;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+  display: flow-root;
+  min-width: 0;
+  user-select: text;
+}
+.markdown-body [data-line] { scroll-margin-block-start: 18px; }
+.markdown-body :where(p, ul, ol, blockquote, pre, .md-table, .md-block, .md-equation-shell) { margin: 0 0 1em; }
+.markdown-body :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.45em 0 .55em;
+  color: var(--ink);
+  font-weight: 680;
+  line-height: 1.45;
+  letter-spacing: .02em;
+  text-wrap: pretty;
+}
+.markdown-body h1 { margin-block-end: .55em; font-size: 1.93em; font-weight: 730; }
+.markdown-body h2 { font-size: 1.43em; }
+.markdown-body h3 { font-size: 1.21em; }
+.markdown-body h4 { font-size: 1.1em; }
+.markdown-body h5 { font-size: 1em; }
+.markdown-body h6 { color: var(--muted); font-size: .94em; }
+.markdown-body > :first-child, .markdown-body blockquote > :first-child { margin-top: 0; }
+.markdown-body > :last-child, .markdown-body blockquote > :last-child, .markdown-body li > :last-child { margin-bottom: 0; }
+.markdown-body a { color: var(--blue); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); text-underline-offset: 4px; }
+.markdown-body a:hover { color: var(--accent); }
+.markdown-body strong { font-weight: 700; }
+.markdown-body s { color: var(--muted); }
+.markdown-body hr { border: none; border-top: 1px solid var(--line); margin-block: 1.65em; }
+.markdown-body img { max-width: 100%; height: auto; vertical-align: middle; border-radius: 8px; }
+.markdown-body blockquote {
+  padding: .7em 1.05em;
+  margin-inline: 0;
+  color: color-mix(in srgb, var(--ink) 70%, var(--accent));
+  border-left: 3px solid var(--accent);
+  border-radius: 0 7px 7px 0;
+  background: linear-gradient(105deg, #6daff426, #9bcdfa12);
+}
+.markdown-body :is(ol, ul) { padding-left: 1.65em; }
+.markdown-body li { padding-left: .14em; margin-bottom: .22em; }
+.markdown-body li::marker { color: var(--accent); font-weight: 600; }
+.markdown-body li > :is(ol, ul) { margin-block: .2em; }
+.markdown-body li > p { margin-bottom: .5em; }
+.markdown-body li.md-task { position: relative; list-style: none; padding-left: 0; }
+.markdown-body .md-task > input {
+  appearance: none;
+  position: absolute;
+  top: .47em;
+  left: -1.63em;
+  display: grid;
+  place-content: center;
+  width: 1em;
+  height: 1em;
+  font-size: inherit;
+  margin: 0;
+  border-radius: 4px;
+  border: 1.4px solid color-mix(in srgb, var(--muted) 75%, transparent);
+  background: #ffffff99;
+}
+.markdown-body .md-task > input:enabled { cursor: pointer; }
+.markdown-body .md-task > input:enabled:hover { border-color: var(--accent); box-shadow: 0 0 0 3px #4995eb25; }
+.markdown-body .md-task > input:checked { background: var(--accent); border-color: var(--accent); }
+.markdown-body .md-task > input:checked::after {
+  content: '';
+  width: .28em;
+  height: .53em;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.markdown-body .md-done { color: var(--muted); }
+.markdown-body .md-table { border: 1px solid var(--line); border-radius: 8px; overflow: auto; }
+.markdown-body table { width: 100%; border-spacing: 0; text-align: left; font-size: .95em; overflow-wrap: normal; }
+.markdown-body :is(th, td) { padding: .46em .9em; min-width: 4em; vertical-align: top; }
+.markdown-body th { background: #74b0ed29; font-weight: 650; }
+.markdown-body :is(th, td) + :is(th, td) { border-left: 1px solid var(--line); }
+.markdown-body td { border-top: 1px solid var(--line); }
+.markdown-body tbody tr:nth-child(even) { background-color: #87baf514; }
+.markdown-body pre, .markdown-body code { font-family: var(--md-mono); font-variant-ligatures: none; tab-size: 4; }
+.markdown-body :not(pre) > code { padding: .15em .38em; border-radius: 5px; font-size: .92em; background: #79b9ff2e; color: #195e9a; }
+.markdown-body .md-block { overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: var(--code-bg); }
+.markdown-body .md-block-bar {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  gap: 5px;
+  font-size: .8em;
+  color: var(--muted);
+  background: #9bcbff1f;
+  padding: 4px 8px 4px 14px;
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+}
+.markdown-body .md-block-bar > span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-left: 3px; }
+.markdown-body :is(.md-block-bar, .md-equation-shell) > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px;
+  color: inherit;
+  border-radius: 5px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.markdown-body :is(.md-block-bar, .md-equation-shell) > button:hover { color: var(--ink); background: #9ac5ff22; }
+.markdown-body .md-block > pre {
+  margin: 0;
+  padding: .95em 1.15em;
+  font-size: .92em;
+  line-height: 1.7;
+  overflow: auto;
+  white-space: pre;
+}
+.markdown-body :is(.hljs-keyword, .hljs-selector-tag, .hljs-meta, .hljs-literal) { color: #89519f; }
+.markdown-body :is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-variable) { color: #315e91; }
+.markdown-body :is(.hljs-title, .hljs-name, .hljs-selector-id, .hljs-section) { color: #0566af; }
+.markdown-body :is(.hljs-number, .hljs-symbol, .hljs-built_in, .hljs-type) { color: #a94c2b; }
+.markdown-body :is(.hljs-string, .hljs-regexp, .hljs-addition) { color: #167064; }
+.markdown-body :is(.hljs-comment, .hljs-quote) { color: var(--muted); font-style: italic; }
+.markdown-body .md-error, .markdown-body .md-placeholder { margin: 0; padding: 1em; color: var(--muted); font-size: .91em; }
+.markdown-body .md-error strong { display: flex; gap: 7px; align-items: center; color: #ab3655; }
+.markdown-body .md-error pre { white-space: pre-wrap; margin-block: .5em 0; font-size: .92em; line-height: 1.5; }
+.markdown-body .md-image-error { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: .9em; }
+.markdown-body .md-diagram { display: block; margin: 1em auto; max-width: calc(100% - 2em); max-height: 80vh; border-radius: 0; }
+.markdown-body .md-interactive { display: block; width: 100%; border: 0; background: #fff; color-scheme: light; }
+.markdown-body .katex { font-size: 1.12em; text-shadow: none; }
+.markdown-body .md-equation-shell { position: relative; }
+.markdown-body .md-equation-shell > button { position: absolute; top: 0; right: 0; opacity: 0; background: var(--code-bg); }
+.markdown-body .md-equation-shell:hover > button, .markdown-body .md-equation-shell > button:focus { opacity: 1; }
+.markdown-body .md-equation { overflow-x: auto; overflow-y: hidden; }
+.markdown-body .md-equation .katex-display { margin: .5em 0; }
+.markdown-body code.md-invalid-math { color: #ab3655; }
+.md-render-host { position: fixed; top: 0; left: -10000px; width: 1200px; opacity: 0; pointer-events: none; }
