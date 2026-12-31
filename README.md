@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/letter-fox.svg" width="58" alt="">
+  <img src="public/seabreeze.png" width="58" alt="">
 </p>
 
 <h1 align="center">汐笺 · Shiojian</h1>
